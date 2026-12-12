@@ -1,6 +1,7 @@
 package com.tidynamma.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,11 +12,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
 import com.tidynamma.app.data.model.Ticket
 import com.tidynamma.app.data.model.TicketStatus
 import com.tidynamma.app.ui.theme.*
@@ -27,6 +31,7 @@ import java.util.Locale
 @Composable
 fun MyTicketsScreen(
     onBack: () -> Unit,
+    onTicketClick: (Long) -> Unit,
     viewModel: MyTicketsViewModel = hiltViewModel()
 ) {
     val tickets by viewModel.tickets.collectAsState(initial = emptyList())
@@ -72,7 +77,7 @@ fun MyTicketsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(tickets) { ticket ->
-                    TicketCard(ticket = ticket)
+                    TicketCard(ticket = ticket, onTicketClick = onTicketClick)
                 }
             }
         }
@@ -80,32 +85,45 @@ fun MyTicketsScreen(
 }
 
 @Composable
-private fun TicketCard(ticket: Ticket) {
+private fun TicketCard(ticket: Ticket, onTicketClick: (Long) -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onTicketClick(ticket.id) },
         colors = CardDefaults.cardColors(containerColor = SurfaceGray),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Emoji icon
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        when (ticket.status) {
-                            TicketStatus.OPEN -> RedOpen.copy(alpha = 0.1f)
-                            TicketStatus.IN_PROGRESS -> AmberProgress.copy(alpha = 0.1f)
-                            TicketStatus.RESOLVED -> GreenResolved.copy(alpha = 0.1f)
-                        },
-                        RoundedCornerShape(22.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(ticket.debrisType.emoji, fontSize = 20.sp)
+            // Photo thumbnail — fall back to emoji if photoPath is blank
+            if (ticket.photoPath.isNotBlank()) {
+                AsyncImage(
+                    model = ticket.photoPath,
+                    contentDescription = "Ticket photo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .background(
+                            when (ticket.status) {
+                                TicketStatus.OPEN        -> RedOpen.copy(alpha = 0.1f)
+                                TicketStatus.IN_PROGRESS -> AmberProgress.copy(alpha = 0.1f)
+                                TicketStatus.RESOLVED    -> GreenResolved.copy(alpha = 0.1f)
+                            },
+                            RoundedCornerShape(10.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(ticket.debrisType.emoji, fontSize = 26.sp)
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -148,6 +166,21 @@ private fun TicketCard(ticket: Ticket) {
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Open button
+            TextButton(
+                onClick = { onTicketClick(ticket.id) },
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+            ) {
+                Text(
+                    "Open →",
+                    fontSize = 12.sp,
+                    color = GreenPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
@@ -155,9 +188,9 @@ private fun TicketCard(ticket: Ticket) {
 @Composable
 private fun StatusChip(status: TicketStatus) {
     val (color, label) = when (status) {
-        TicketStatus.OPEN -> RedOpen to "Open"
+        TicketStatus.OPEN        -> RedOpen to "Open"
         TicketStatus.IN_PROGRESS -> AmberProgress to "In Progress"
-        TicketStatus.RESOLVED -> GreenResolved to "Resolved"
+        TicketStatus.RESOLVED    -> GreenResolved to "Resolved"
     }
     Surface(
         color = color.copy(alpha = 0.12f),

@@ -3,20 +3,16 @@ package com.tidynamma.app.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.tidynamma.app.ui.screens.*
 import com.tidynamma.app.viewmodel.TicketViewModel
 
-/**
- * Single NavHost that owns the shared [TicketViewModel] scoped to the
- * "report flow" (Camera → CreateTicket → ReviewTicket → Submitted).
- * MyTickets gets its own ViewModel.
- */
 @Composable
 fun TidyNammaNavGraph(navController: NavHostController) {
 
-    // Shared TicketViewModel for the report flow — scoped to the nav back-stack entry
     val ticketViewModel: TicketViewModel = hiltViewModel()
 
     NavHost(navController = navController, startDestination = Routes.HOME) {
@@ -46,9 +42,11 @@ fun TidyNammaNavGraph(navController: NavHostController) {
 
         composable(Routes.REVIEW_TICKET) {
             ReviewTicketScreen(
-                onSubmit  = { navController.navigate(Routes.TICKET_SUBMITTED) {
-                    popUpTo(Routes.HOME) { inclusive = false }
-                }},
+                onSubmit  = {
+                    navController.navigate(Routes.TICKET_SUBMITTED) {
+                        popUpTo(Routes.HOME) { inclusive = false }
+                    }
+                },
                 onEdit    = { navController.popBackStack() },
                 viewModel = ticketViewModel
             )
@@ -72,7 +70,22 @@ fun TidyNammaNavGraph(navController: NavHostController) {
 
         composable(Routes.MY_TICKETS) {
             MyTicketsScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onTicketClick = { ticketId ->
+                    navController.navigate(Routes.ticketDetail(ticketId))
+                }
+            )
+        }
+
+        // Ticket detail — opened from My Tickets
+        composable(
+            route = Routes.TICKET_DETAIL,
+            arguments = listOf(navArgument("ticketId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val ticketId = backStackEntry.arguments?.getLong("ticketId") ?: return@composable
+            TicketDetailScreen(
+                ticketId = ticketId,
+                onBack   = { navController.popBackStack() }
             )
         }
     }

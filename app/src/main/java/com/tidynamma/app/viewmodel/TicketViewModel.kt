@@ -10,6 +10,7 @@ import com.tidynamma.app.data.model.DebrisType
 import com.tidynamma.app.data.model.Ticket
 import com.tidynamma.app.data.model.Vendor
 import com.tidynamma.app.data.model.Ward
+import com.tidynamma.app.data.repository.FirebaseRepository
 import com.tidynamma.app.data.repository.TicketRepository
 import com.tidynamma.app.data.repository.WardRepository
 import com.google.android.gms.location.LocationServices
@@ -36,8 +37,12 @@ data class TicketDraft(
 class TicketViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val wardRepository: WardRepository,
-    private val ticketRepository: TicketRepository
+    private val ticketRepository: TicketRepository,
+    private val firebaseRepository: FirebaseRepository
 ) : ViewModel() {
+
+    private val _uploadStatus = MutableStateFlow<String?>(null)
+    val uploadStatus: StateFlow<String?> = _uploadStatus.asStateFlow()
 
     private val _draft = MutableStateFlow(TicketDraft())
     val draft: StateFlow<TicketDraft> = _draft.asStateFlow()
@@ -106,6 +111,7 @@ class TicketViewModel @Inject constructor(
         val ward = d.ward ?: return
         val vendor = d.vendor ?: return
         viewModelScope.launch {
+            _uploadStatus.value = "Saving locally…"
             val ticket = Ticket(
                 photoPath = d.photoUri?.toString() ?: "",
                 latitude = d.latitude,
@@ -118,14 +124,22 @@ class TicketViewModel @Inject constructor(
                 debrisType = d.debrisType,
                 description = d.description
             )
+            // 1. Save locally to Room DB
             val saved = ticketRepository.saveTicket(ticket)
             _submittedTicket.value = saved
+
+            // 2. Upload to Firebase (non-blocking — fires in background)
+            _uploadStatus.value = "Syncing to cloud ☁️…"
+            firebaseRepository.uploadTicket(saved, d.photoUri)
+                .onSuccess { _uploadStatus.value = "✅ Synced to dashboard!" }
+                .onFailure { _uploadStatus.value = "⚠️ Saved locally (cloud sync failed)" }
         }
     }
 
     fun resetDraft() {
         _draft.value = TicketDraft()
         _submittedTicket.value = null
+        _uploadStatus.value = null
         _locationStatus.value = "Detecting location…"
     }
 }

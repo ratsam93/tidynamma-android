@@ -29,6 +29,7 @@ fun TicketSubmittedScreen(
     viewModel: TicketViewModel = hiltViewModel()
 ) {
     val ticket by viewModel.submittedTicket.collectAsState()
+    val uploadStatus by viewModel.uploadStatus.collectAsState()
 
     // Pulse animation for the checkmark
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
@@ -111,6 +112,17 @@ fun TicketSubmittedScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // Cloud sync status
+                uploadStatus?.let { status ->
+                    HorizontalDivider(color = DividerGray, modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = status,
+                        fontSize = 12.sp,
+                        color = if (status.startsWith("✅")) GreenPrimary else TextSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 
