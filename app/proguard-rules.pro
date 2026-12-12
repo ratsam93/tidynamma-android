@@ -1,1 +1,1 @@
--keep class com.cleanblr.app.data.model.** { *; }
+-keep class com.tidynamma.app.data.model.** { *; }

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CleanBLR"
+rootProject.name = "TidyNamma"
 include(":app")

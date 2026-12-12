@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CleanBLR</string>
-    <string name="home_title">CleanBLR</string>
+    <string name="app_name">TidyNamma</string>
+    <string name="home_title">TidyNamma</string>
     <string name="report_debris">Report Debris</string>
     <string name="my_tickets">My Tickets</string>
     <string name="ward_map">Ward Map</string>

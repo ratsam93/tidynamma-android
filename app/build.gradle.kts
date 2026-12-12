@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.cleanblr.app"
+    namespace = "com.tidynamma.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.cleanblr.app"
+        applicationId = "com.tidynamma.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

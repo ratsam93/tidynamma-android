@@ -1,7 +1,9 @@
-# CleanBLR — Bengaluru Debris Reporting App
+# 🧹 TidyNamma — Bengaluru's Debris Reporter
 
-A mockup Android application to report debris across Bengaluru's ~500 wards.  
+A mockup Android application to report debris across Bengaluru's ~500 wards.
 Citizens can photograph debris, auto-detect their ward, pick the right vendor, and raise a ticket.
+
+> **App ID:** `com.tidynamma.app` · **Package:** `com.tidynamma.app`
 
 ## Features
 - 📷 Photo capture with automatic GPS geotagging

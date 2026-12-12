@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Background gradient rectangle (rounded via adaptive icon mask) -->
+    <path
+        android:fillColor="#27AE60"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+
+    <!-- Subtle highlight circle top-right -->
+    <path
+        android:fillColor="#2ECC71"
+        android:fillAlpha="0.3"
+        android:pathData="M85,15 m-28,0 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0" />
+
+    <!-- Broom stick: diagonal line from bottom-left to top-right -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M32,82 L72,30" />
+
+    <!-- Broom head (pentagon bristle shape) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.95"
+        android:pathData="M68,34 L82,46 L76,60 L60,56 L68,34 Z" />
+
+    <!-- Sparkle dot top-left -->
+    <path
+        android:fillColor="#A8F0C0"
+        android:pathData="M28,38 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Sparkle dot top-right -->
+    <path
+        android:fillColor="#A8F0C0"
+        android:fillAlpha="0.7"
+        android:pathData="M80,26 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+
+    <!-- Sparkle dot bottom-right -->
+    <path
+        android:fillColor="#A8F0C0"
+        android:pathData="M84,70 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+
+    <!-- Diamond sparkle top -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.5"
+        android:pathData="M38,25 L40.5,30 L38,35 L35.5,30 Z" />
+
+</vector>
