@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TidyNamma — Command Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#27AE60;--green-light:#2ECC71;--green-bg:#E8F5E9;
+  --amber:#F39C12;--amber-bg:#FFF8E1;
+  --red:#E74C3C;--red-bg:#FFEBEE;
+  --blue:#2980B9;--blue-bg:#E3F2FD;
+  --resolved:#1ABC9C;--resolved-bg:#E0F7FA;
+  --bg:#F4F5F7;--white:#FFFFFF;
+  --text:#1A1A2E;--muted:#6B7280;
+  --border:#E5E7EB;--card:#FFFFFF;
+  --sidebar-w:260px;
+}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sidebar-w);background:#1A1A2E;position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:100}
+.sidebar-brand{padding:20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand-logo{display:flex;align-items:center;gap:10px}
+.brand-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--green-light),var(--green));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.brand-text .name{font-size:18px;font-weight:800;color:#fff}
+.brand-text .sub{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:1.5px;text-transform:uppercase}
+.sidebar-nav{padding:16px 0;flex:1;overflow-y:auto}
+.nav-label{font-size:10px;color:rgba(255,255,255,.3);letter-spacing:1.5px;text-transform:uppercase;padding:8px 20px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:rgba(255,255,255,.6);cursor:pointer;border-left:3px solid transparent;transition:.2s}
+.nav-item:hover,.nav-item.active{background:rgba(255,255,255,.06);color:#fff;border-left-color:var(--green-light)}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center}
+.nav-item .badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:rgba(255,255,255,.3)}
+
+/* ── MAIN ── */
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.page-title{font-size:18px;font-weight:700;color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;width:260px}
+.search-box input{border:none;background:none;outline:none;font-size:13px;color:var(--text);width:100%}
+.avatar{width:36px;height:36px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+
+.content{padding:24px;flex:1}
+
+/* ── KPI STRIP ── */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}
+.kpi{background:var(--white);border-radius:12px;padding:18px 20px;border:1px solid var(--border);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;border-radius:12px 0 0 12px}
+.kpi.open::before{background:var(--red)}
+.kpi.inprog::before{background:var(--amber)}
+.kpi.resolved::before{background:var(--resolved)}
+.kpi.sla::before{background:var(--blue)}
+.kpi.total::before{background:var(--green)}
+.kpi-label{font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+.kpi-value{font-size:28px;font-weight:800;color:var(--text);line-height:1}
+.kpi-delta{font-size:11px;color:var(--muted);margin-top:4px}
+.kpi-delta span{font-weight:600}
+.kpi-delta .up{color:var(--red)}
+.kpi-delta .dn{color:var(--resolved)}
+
+/* ── TWO-COL LAYOUT ── */
+.two-col{display:grid;grid-template-columns:1fr 380px;gap:20px}
+
+/* ── CARD ── */
+.card{background:var(--white);border-radius:12px;border:1px solid var(--border);overflow:hidden}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.card-title{font-size:14px;font-weight:700;color:var(--text)}
+.card-actions{display:flex;gap:8px}
+.btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:.15s}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#219150}
+.btn-outline{background:#fff;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{background:var(--bg)}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/* ── TICKET TABLE ── */
+.ticket-table{width:100%;border-collapse:collapse}
+.ticket-table th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:10px 16px;text-align:left;background:var(--bg);border-bottom:1px solid var(--border)}
+.ticket-table td{padding:12px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ticket-table tr:last-child td{border-bottom:none}
+.ticket-table tr:hover td{background:#FAFBFC;cursor:pointer}
+.tid{font-weight:700;color:var(--green);font-size:12px}
+.photo-thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden}
+.photo-thumb img{width:100%;height:100%;object-fit:cover}
+.loc{font-size:12px;color:var(--muted)}
+.loc strong{display:block;color:var(--text);font-size:13px}
+
+/* ── STATUS BADGE ── */
+.badge-status{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge-status::before{content:'';width:6px;height:6px;border-radius:50%}
+.s-open{background:var(--red-bg);color:var(--red)}.s-open::before{background:var(--red)}
+.s-prog{background:var(--amber-bg);color:var(--amber)}.s-prog::before{background:var(--amber)}
+.s-res{background:var(--resolved-bg);color:var(--resolved)}.s-res::before{background:var(--resolved)}
+.s-breach{background:#FCE4EC;color:#C62828}.s-breach::before{background:#C62828}
+
+/* ── VERIFY BADGE ── */
+.verify-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
+.v-real{background:#E8F5E9;color:#2E7D32}
+.v-suspect{background:#FFF8E1;color:#E65100}
+.v-unverified{background:var(--bg);color:var(--muted)}
+
+/* ── SLA BAR ── */
+.sla-wrap{display:flex;flex-direction:column;gap:3px}
+.sla-bar-bg{height:5px;background:var(--border);border-radius:3px;width:80px}
+.sla-bar-fill{height:5px;border-radius:3px}
+.sla-text{font-size:10px;color:var(--muted)}
+.sla-ok .sla-bar-fill{background:var(--resolved)}
+.sla-warn .sla-bar-fill{background:var(--amber)}
+.sla-breach .sla-bar-fill{background:var(--red)}
+
+/* ── DETAIL PANEL ── */
+.detail-panel{display:flex;flex-direction:column;gap:0}
+.detail-scroll{overflow-y:auto;max-height:calc(100vh - 200px)}
+.detail-photo{width:100%;aspect-ratio:16/10;object-fit:cover;background:#111;display:flex;align-items:center;justify-content:center;font-size:48px;position:relative}
+.detail-photo img{width:100%;height:100%;object-fit:cover}
+.photo-overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:12px;display:flex;justify-content:space-between;align-items:flex-end}
+.photo-meta{font-size:10px;color:rgba(255,255,255,.8)}
+.detail-body{padding:16px}
+.detail-id{font-size:20px;font-weight:800;color:var(--green);margin-bottom:4px}
+.detail-type{font-size:13px;color:var(--muted);margin-bottom:12px}
+.detail-section{margin-bottom:16px}
+.detail-section-title{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;font-weight:600}
+.detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-row .dk{font-size:12px;color:var(--muted);flex-shrink:0}
+.detail-row .dv{font-size:12px;font-weight:600;color:var(--text);text-align:right;max-width:200px}
+.vendor-card{background:var(--green-bg);border-radius:10px;padding:12px}
+.vendor-name{font-size:14px;font-weight:700;color:var(--text)}
+.vendor-phone{font-size:13px;color:var(--green);font-weight:600;margin:2px 0}
+.vendor-cat{font-size:11px;color:var(--muted)}
+.vendor-rating{display:flex;gap:2px;margin-top:4px}
+.star{color:#F39C12;font-size:12px}
+.resolution-box{background:var(--resolved-bg);border:1px solid var(--resolved);border-radius:10px;padding:12px}
+.resolution-box .rt{font-size:11px;font-weight:700;color:var(--resolved);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.resolution-photo{width:100%;height:80px;background:rgba(0,0,0,.05);border-radius:6px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;border:1px dashed var(--resolved)}
+.action-row{display:flex;gap:8px;padding:16px;border-top:1px solid var(--border)}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:32px;text-align:center;cursor:pointer;transition:.2s;background:var(--white)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--green);background:var(--green-bg)}
+.upload-zone .uz-icon{font-size:36px;margin-bottom:8px}
+.upload-zone p{font-size:13px;color:var(--muted)}
+.upload-zone strong{color:var(--green)}
+.upload-preview{width:100%;border-radius:10px;overflow:hidden;position:relative;display:none}
+.upload-preview img{width:100%;max-height:200px;object-fit:cover}
+.upload-preview .clear-btn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.5);color:#fff;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px}
+.form-row{display:flex;gap:12px;margin-bottom:12px}
+.form-group{flex:1}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.form-group select,.form-group input,.form-group textarea{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:var(--white);outline:none}
+.form-group select:focus,.form-group input:focus,.form-group textarea:focus{border-color:var(--green)}
+.form-group textarea{resize:vertical;min-height:60px}
+
+/* ── VERIFY PANEL ── */
+.verify-panel{background:var(--white);border-radius:12px;border:1px solid var(--border);padding:16px;margin-bottom:20px}
+.verify-title{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.verify-checks{display:flex;flex-direction:column;gap:6px}
+.vcheck{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 10px;border-radius:6px}
+.vcheck.pass{background:#E8F5E9;color:#2E7D32}
+.vcheck.fail{background:#FFEBEE;color:#C62828}
+.vcheck.warn{background:#FFF8E1;color:#E65100}
+.vcheck .vi{font-size:14px}
+.confidence-bar{background:var(--border);height:8px;border-radius:4px;margin-top:10px}
+.confidence-fill{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--green-light),var(--green));transition:width .5s}
+.confidence-label{font-size:11px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--white);padding:0 20px}
+.tab{padding:12px 16px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--green);border-bottom-color:var(--green)}
+
+/* ── FILTER ROW ── */
+.filter-row{display:flex;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--white);flex-wrap:wrap}
+.filter-chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--white);color:var(--muted);transition:.15s}
+.filter-chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+.filter-chip:hover:not(.active){background:var(--bg)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:28px;max-width:520px;width:90%;max-height:85vh;overflow-y:auto}
+.modal h2{font-size:18px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:#1A1A2E;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:300;display:none;align-items:center;gap:8px;border-left:4px solid var(--green-light)}
+.toast.show{display:flex}
+
+/* ── MAP PLACEHOLDER ── */
+.map-box{background:#E8F5E9;border-radius:10px;height:120px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--green);font-weight:600;border:1px solid var(--border);position:relative;overflow:hidden;margin-bottom:16px}
+.map-box::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(39,174,96,.05) 0px,rgba(39,174,96,.05) 10px,transparent 10px,transparent 20px)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr)}.two-col{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">
+      <div class="brand-icon">🧹</div>
+      <div class="brand-text">
+        <div class="name">TidyNamma</div>
+        <div class="sub">Command Centre</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="showView('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showView('upload')"><span class="nav-icon">📸</span> New Report <span class="badge">+</span></div>
+    <div class="nav-item" onclick="showView('tickets')"><span class="nav-icon">🎫</span> All Tickets <span class="badge" id="open-count">3</span></div>
+    <div class="nav-label">Management</div>
+    <div class="nav-item" onclick="showView('vendors')"><span class="nav-icon">🏢</span> Vendors</div>
+    <div class="nav-item" onclick="showView('wards')"><span class="nav-icon">🗺️</span> Wards</div>
+    <div class="nav-label">Analytics</div>
+    <div class="nav-item" onclick="showView('analytics')"><span class="nav-icon">📈</span> Reports</div>
+  </nav>
+  <div class="sidebar-footer">BBMP · TidyNamma v1.0 · Mockup</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="page-title" id="page-title">Dashboard</div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search ticket, ward, vendor…" oninput="filterTickets(this.value)">
+      </div>
+      <div style="font-size:11px;color:var(--muted)">📍 Bengaluru</div>
+      <div class="avatar" title="Admin">A</div>
+    </div>
+  </header>
+
+  <div class="content" id="content">
+
+    <!-- ── DASHBOARD VIEW ── -->
+    <div id="view-dashboard">
+      <!-- KPI Strip -->
+      <div class="kpi-row">
+        <div class="kpi total">
+          <div class="kpi-label">Total Tickets</div>
+          <div class="kpi-value" id="kpi-total">8</div>
+          <div class="kpi-delta">All time</div>
+        </div>
+        <div class="kpi open">
+          <div class="kpi-label">Open</div>
+          <div class="kpi-value" id="kpi-open">3</div>
+          <div class="kpi-delta"><span class="up">↑2</span> since yesterday</div>
+        </div>
+        <div class="kpi inprog">
+          <div class="kpi-label">In Progress</div>
+          <div class="kpi-value" id="kpi-inprog">2</div>
+          <div class="kpi-delta">Assigned to vendors</div>
+        </div>
+        <div class="kpi resolved">
+          <div class="kpi-label">Resolved</div>
+          <div class="kpi-value" id="kpi-resolved">3</div>
+          <div class="kpi-delta"><span class="dn">↑3</span> this week</div>
+        </div>
+        <div class="kpi sla">
+          <div class="kpi-label">SLA Breach Risk</div>
+          <div class="kpi-value" id="kpi-sla">1</div>
+          <div class="kpi-delta">Needs attention</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- Left: Ticket List -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Recent Tickets</span>
+              <div class="card-actions">
+                <button class="btn btn-green btn-sm" onclick="showView('upload')">+ New Report</button>
+              </div>
+            </div>
+            <div class="filter-row">
+              <div class="filter-chip active" onclick="setFilter(this,'all')">All</div>
+              <div class="filter-chip" onclick="setFilter(this,'OPEN')">🔴 Open</div>
+              <div class="filter-chip" onclick="setFilter(this,'IN_PROGRESS')">🟡 In Progress</div>
+              <div class="filter-chip" onclick="setFilter(this,'RESOLVED')">🟢 Resolved</div>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="ticket-table" id="ticket-table">
+                <thead>
+                  <tr>
+                    <th>Photo</th>
+                    <th>Ticket #</th>
+                    <th>Location</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>SLA</th>
+                    <th>Verification</th>
+                    <th>Vendor</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="ticket-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Detail Panel -->
+        <div class="card detail-panel" id="detail-panel">
+          <div style="padding:40px;text-align:center;color:var(--muted)">
+            <div style="font-size:40px;margin-bottom:12px">🎫</div>
+            <div style="font-size:14px;font-weight:600">Select a ticket to view details</div>
+            <div style="font-size:12px;margin-top:4px">Click any row in the table</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── UPLOAD VIEW ── -->
+    <div id="view-upload" style="display:none;max-width:640px">
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><span class="card-title">📸 New Debris Report</span></div>
+        <div style="padding:20px">
+          <!-- Upload zone -->
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)" ondrop="handleDrop(event)">
+            <div class="uz-icon">📷</div>
+            <p><strong>Click to upload</strong> or drag & drop a photo</p>
+            <p style="margin-top:4px;font-size:11px">JPG, PNG · Max 10MB</p>
+          </div>
+          <div class="upload-preview" id="upload-preview">
+            <img id="preview-img" src="" alt="Preview">
+            <button class="clear-btn" onclick="clearPhoto()">✕</button>
+          </div>
+          <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileSelect(event)">
+
+          <!-- Verify panel (shown after upload) -->
+          <div class="verify-panel" id="verify-panel" style="display:none;margin-top:16px">
+            <div class="verify-title">🔍 Photo Authenticity Check</div>
+            <div class="verify-checks" id="verify-checks"></div>
+            <div class="confidence-bar"><div class="confidence-fill" id="confidence-fill" style="width:0%"></div></div>
+            <div class="confidence-label"><span>Confidence</span><span id="confidence-pct">—</span></div>
+          </div>
+
+          <!-- Form -->
+          <div style="margin-top:20px" id="report-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Ward</label>
+                <select id="f-ward">
+                  <option>Koramangala, Ward #68</option>
+                  <option>Indiranagar, Ward #83</option>
+                  <option>Jayanagar, Ward #61</option>
+                  <option>BTM Layout, Ward #67</option>
+                  <option>HSR Layout, Ward #72</option>
+                  <option>Whitefield, Ward #149</option>
+                  <option>Marathahalli, Ward #150</option>
+                  <option>Electronic City, Ward #198</option>
+                  <option>Bellandur, Ward #151</option>
+                  <option>Hebbal, Ward #5</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Debris Type</label>
+                <select id="f-type">
+                  <option>🧱 Construction Waste</option>
+                  <option>🗑️ Garbage Dump</option>
+                  <option>🚧 Road Blockage</option>
+                  <option>💧 Waterway Debris</option>
+                  <option>📌 Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>GPS Coordinates</label>
+                <input type="text" id="f-gps" placeholder="Auto-detected…" value="12.9352° N, 77.6245° E" readonly style="background:var(--bg)">
+              </div>
+              <div class="form-group">
+                <label>Priority</label>
+                <select id="f-priority">
+                  <option>Normal</option>
+                  <option>High</option>
+                  <option>Critical</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+              <label>Description</label>
+              <textarea id="f-desc" placeholder="Describe the debris…"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Assigned Vendor</label>
+                <select id="f-vendor">
+                  <option>Raju Contractors (+91-9845012301)</option>
+                  <option>Green Clean Services (+91-9980123401)</option>
+                  <option>BlueFlow Waterways (+91-9741234501)</option>
+                  <option>BharatBuild Waste (+91-9845012302)</option>
+                  <option>Whitefield Waste Mgmt (+91-9980123404)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>SLA (hours)</label>
+                <select id="f-sla">
+                  <option value="24">24 hours</option>
+                  <option value="48">48 hours</option>
+                  <option value="72">72 hours</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:4px">
+              <button class="btn btn-green" style="flex:1;padding:10px" onclick="submitReport()" id="submit-btn" disabled>Submit Report</button>
+              <button class="btn btn-outline" style="padding:10px 20px" onclick="showView('dashboard')">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TICKETS VIEW ── -->
+    <div id="view-tickets" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">All Tickets</span>
+          <button class="btn btn-green btn-sm" onclick="showView('upload')">+ New</button>
+        </div>
+        <div class="filter-row">
+          <div class="filter-chip active" onclick="setFilter(this,'all')">All</div>
+          <div class="filter-chip" onclick="setFilter(this,'OPEN')">🔴 Open</div>
+          <div class="filter-chip" onclick="setFilter(this,'IN_PROGRESS')">🟡 In Progress</div>
+          <div class="filter-chip" onclick="setFilter(this,'RESOLVED')">🟢 Resolved</div>
+        </div>
+        <table class="ticket-table" id="ticket-table-2">
+          <thead>
+            <tr>
+              <th>Photo</th><th>Ticket #</th><th>Location</th><th>Type</th>
+              <th>Status</th><th>SLA</th><th>Verification</th><th>Vendor</th><th>Contact</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="ticket-tbody-2"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── VENDORS VIEW ── -->
+    <div id="view-vendors" style="display:none">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px" id="vendor-grid"></div>
+    </div>
+
+    <!-- ── WARDS / ANALYTICS / PLACEHOLDER VIEWS ── -->
+    <div id="view-wards" style="display:none">
+      <div class="card"><div style="padding:40px;text-align:center;color:var(--muted);font-size:36px">🗺️<br><span style="font-size:16px;display:block;margin-top:12px">Ward map — coming soon</span></div></div>
+    </div>
+    <div id="view-analytics" style="display:none">
+      <div class="card"><div style="padding:40px;text-align:center;color:var(--muted);font-size:36px">📈<br><span style="font-size:16px;display:block;margin-top:12px">Analytics — coming soon</span></div></div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- TICKET DETAIL MODAL -->
+<div class="modal-overlay" id="ticket-modal">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ <span id="toast-msg"></span></div>
+
+<script>
+// ─────────────────────────────────────────────
+// MOCK DATA
+// ─────────────────────────────────────────────
+const DEBRIS_ICONS = {'Construction Waste':'🧱','Garbage Dump':'🗑️','Road Blockage':'🚧','Waterway Debris':'💧','Other':'📌'};
+
+let tickets = [
+  {id:'BLR-2026-0001',ward:'Koramangala, Ward #68',type:'Construction Waste',status:'OPEN',
+   photo:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=70',
+   photoRes:'4032×3024',gps:'12.9352°N, 77.6245°E',
+   vendor:'Raju Contractors',phone:'+91-9845012301',cat:'Construction',rating:4.2,
+   slaHrs:24,createdAt:Date.now()-18*3600*1000,
+   desc:'Large pile of construction rubble blocking footpath near bus stop.',
+   verify:{real:true,score:91,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Location matches ward boundary','Photo not duplicate']},
+   resolution:null,assignee:'Suresh Kumar'},
+  {id:'BLR-2026-0002',ward:'Indiranagar, Ward #83',type:'Garbage Dump',status:'IN_PROGRESS',
+   photo:'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=400&q=70',
+   photoRes:'3840×2160',gps:'12.9719°N, 77.6412°E',
+   vendor:'SwachhIndiranagar',phone:'+91-9980123402',cat:'Garbage',rating:4.1,
+   slaHrs:24,createdAt:Date.now()-30*3600*1000,
+   desc:'Overflowing garbage bin, spilling onto road. Foul smell.',
+   verify:{real:true,score:87,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Location matches ward boundary','Similar image found — not duplicate']},
+   resolution:null,assignee:'Priya Nair'},
+  {id:'BLR-2026-0003',ward:'Whitefield, Ward #149',type:'Waterway Debris',status:'OPEN',
+   photo:'https://images.unsplash.com/photo-1504308805006-0f7a5f1adea9?w=400&q=70',
+   photoRes:'2560×1440',gps:'12.9698°N, 77.7499°E',
+   vendor:'TechPark Cleaners',phone:'+91-9741234504',cat:'Waterway',rating:4.2,
+   slaHrs:48,createdAt:Date.now()-52*3600*1000,
+   desc:'Stormwater drain blocked with plastic waste and construction debris.',
+   verify:{real:false,score:34,checks:['GPS metadata MISSING','Timestamp mismatch detected','Possible AI-generated image','Location outside declared ward','—']},
+   resolution:null,assignee:'Unassigned'},
+  {id:'BLR-2026-0004',ward:'BTM Layout, Ward #67',type:'Road Blockage',status:'RESOLVED',
+   photo:'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=400&q=70',
+   photoRes:'4000×3000',gps:'12.9166°N, 77.6101°E',
+   vendor:'BTM Rubble & Waste',phone:'+91-9741234509',cat:'Road',rating:4.0,
+   slaHrs:24,createdAt:Date.now()-72*3600*1000,
+   desc:'Road blocked by fallen tree branches and debris after heavy rain.',
+   verify:{real:true,score:95,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Location matches ward boundary','Photo not duplicate']},
+   resolution:{photo:'🏁',note:'Cleared by field team. Road passable.',resolvedAt:Date.now()-24*3600*1000,by:'Ravi Field Team'},
+   assignee:'Ravi Shankar'},
+  {id:'BLR-2026-0005',ward:'HSR Layout, Ward #72',type:'Garbage Dump',status:'RESOLVED',
+   photo:'https://images.unsplash.com/photo-1605600659908-0ef719419d41?w=400&q=70',
+   photoRes:'3024×4032',gps:'12.9116°N, 77.6474°E',
+   vendor:'HSR Cleaners',phone:'+91-9845012321',cat:'Garbage',rating:4.3,
+   slaHrs:24,createdAt:Date.now()-96*3600*1000,
+   desc:'Illegal dumping of household waste in open ground.',
+   verify:{real:true,score:88,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Location matches ward boundary','Photo not duplicate']},
+   resolution:{photo:'🏁',note:'Area cleaned. Warning notice placed.',resolvedAt:Date.now()-48*3600*1000,by:'HSR Field Team'},
+   assignee:'Meena Devi'},
+  {id:'BLR-2026-0006',ward:'Bellandur, Ward #151',type:'Waterway Debris',status:'IN_PROGRESS',
+   photo:'https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=400&q=70',
+   photoRes:'1920×1080',gps:'12.9254°N, 77.6773°E',
+   vendor:'Bellandur Lake Svcs',phone:'+91-9980123420',cat:'Waterway',rating:4.6,
+   slaHrs:48,createdAt:Date.now()-40*3600*1000,
+   desc:'Lake inlet blocked. Water level rising.',
+   verify:{real:true,score:79,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Slight location mismatch','Photo not duplicate']},
+   resolution:null,assignee:'Arjun Reddy'},
+  {id:'BLR-2026-0007',ward:'Jayanagar, Ward #61',type:'Construction Waste',status:'OPEN',
+   photo:'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=400&q=70',
+   photoRes:'3840×2160',gps:'12.9299°N, 77.5826°E',
+   vendor:'South Zone Debris Co.',phone:'+91-9741234503',cat:'Construction',rating:3.9,
+   slaHrs:24,createdAt:Date.now()-8*3600*1000,
+   desc:'Cement bags, bricks and iron rods dumped on public footpath.',
+   verify:{real:true,score:93,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Location matches ward boundary','Photo not duplicate']},
+   resolution:null,assignee:'Deepa Sharma'},
+  {id:'BLR-2026-0008',ward:'Hebbal, Ward #5',type:'Road Blockage',status:'RESOLVED',
+   photo:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=70',
+   photoRes:'2048×1536',gps:'13.0358°N, 77.5970°E',
+   vendor:'NorthBLR Clearance',phone:'+91-9845012305',cat:'Road',rating:4.0,
+   slaHrs:24,createdAt:Date.now()-120*3600*1000,
+   desc:'Fallen signboard blocking lane near flyover.',
+   verify:{real:true,score:82,checks:['GPS metadata present','Timestamp valid','No AI generation detected','Location matches ward boundary','Photo not duplicate']},
+   resolution:{photo:'🏁',note:'Signboard removed, lane cleared.',resolvedAt:Date.now()-72*3600*1000,by:'NorthBLR Field'},
+   assignee:'Vinod Kumar'},
+];
+
+let currentFilter = 'all';
+let currentSearch = '';
+let selectedId = null;
+
+// ─────────────────────────────────────────────
+// VIEWS
+// ─────────────────────────────────────────────
+function showView(name) {
+  ['dashboard','upload','tickets','vendors','wards','analytics'].forEach(v => {
+    const el = document.getElementById('view-'+v);
+    if(el) el.style.display = (v === name ? '' : 'none');
+  });
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const titles = {dashboard:'Dashboard',upload:'New Debris Report',tickets:'All Tickets',vendors:'Vendors',wards:'Ward Map',analytics:'Analytics'};
+  document.getElementById('page-title').textContent = titles[name] || name;
+  if(name === 'tickets') renderTable('ticket-tbody-2','ticket-table-2',true);
+  if(name === 'vendors') renderVendors();
+}
+
+// ─────────────────────────────────────────────
+// SLA helpers
+// ─────────────────────────────────────────────
+function getSLAInfo(t) {
+  const elapsed = (Date.now() - t.createdAt) / 3600000;
+  const pct = Math.min(100, Math.round((elapsed / t.slaHrs) * 100));
+  if(t.status === 'RESOLVED') return {cls:'sla-ok',pct:100,label:'Resolved',elapsed};
+  if(pct >= 100) return {cls:'sla-breach',pct:100,label:'BREACHED',elapsed};
+  if(pct >= 75)  return {cls:'sla-warn', pct,label:`${Math.round(t.slaHrs - elapsed)}h left`,elapsed};
+  return {cls:'sla-ok', pct, label:`${Math.round(t.slaHrs - elapsed)}h left`,elapsed};
+}
+
+function fmtAge(ms) {
+  const h = Math.round((Date.now()-ms)/3600000);
+  if(h < 1) return 'Just now';
+  if(h < 24) return h+'h ago';
+  return Math.round(h/24)+'d ago';
+}
+
+// ─────────────────────────────────────────────
+// RENDER TABLE
+// ─────────────────────────────────────────────
+function renderTable(tbodyId, tableId, full) {
+  const tbody = document.getElementById(tbodyId);
+  if(!tbody) return;
+  const list = tickets.filter(t => {
+    const fOk = currentFilter === 'all' || t.status === currentFilter;
+    const sOk = !currentSearch || t.id.toLowerCase().includes(currentSearch) || t.ward.toLowerCase().includes(currentSearch) || t.vendor.toLowerCase().includes(currentSearch);
+    return fOk && sOk;
+  });
+  tbody.innerHTML = list.map(t => {
+    const sla = getSLAInfo(t);
+    const vScore = t.verify.score;
+    const vClass = vScore >= 75 ? 'v-real' : vScore >= 50 ? 'v-suspect' : 'v-unverified';
+    const vLabel = vScore >= 75 ? '✅ Verified' : vScore >= 50 ? '⚠️ Suspect' : '❌ Flagged';
+    const sCls = t.status === 'OPEN' ? 's-open' : t.status === 'IN_PROGRESS' ? 's-prog' : 's-res';
+    const sLabel = t.status === 'OPEN' ? '🔴 Open' : t.status === 'IN_PROGRESS' ? '🟡 In Progress' : '🟢 Resolved';
+    const contactCol = full ? `<td><a href="tel:${t.phone}" style="color:var(--green);font-weight:600;font-size:12px;text-decoration:none">📞 ${t.phone}</a></td>` : '';
+    return `<tr onclick="openDetail('${t.id}')">
+      <td><div class="photo-thumb"><img src="${t.photo}" alt="" onerror="this.style.display='none'"></div></td>
+      <td><div class="tid">${t.id}</div><div style="font-size:10px;color:var(--muted)">${fmtAge(t.createdAt)}</div></td>
+      <td><div class="loc"><strong>${t.ward}</strong>${t.gps}</div></td>
+      <td>${DEBRIS_ICONS[t.type]||'📌'} <span style="font-size:12px">${t.type}</span></td>
+      <td><span class="badge-status ${sCls}">${sLabel}</span></td>
+      <td><div class="sla-wrap ${sla.cls}"><div class="sla-bar-bg"><div class="sla-bar-fill" style="width:${sla.pct}%"></div></div><div class="sla-text">${sla.label}</div></div></td>
+      <td><span class="verify-badge ${vClass}">${vLabel}</span><div style="font-size:10px;color:var(--muted)">${vScore}% confidence</div></td>
+      <td><div style="font-size:12px;font-weight:600">${t.vendor}</div><div style="font-size:11px;color:var(--muted)">${t.cat}</div></td>
+      ${contactCol}
+      <td><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openDetail('${t.id}')">View →</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10" style="text-align:center;padding:32px;color:var(--muted)">No tickets found</td></tr>';
+}
+
+// ─────────────────────────────────────────────
+// DETAIL PANEL
+// ─────────────────────────────────────────────
+function openDetail(id) {
+  const t = tickets.find(x => x.id === id);
+  if(!t) return;
+  selectedId = id;
+  const sla = getSLAInfo(t);
+  const vScore = t.verify.score;
+  const vClass = vScore >= 75 ? 'v-real' : vScore >= 50 ? 'v-suspect' : 'v-unverified';
+  const stars = '⭐'.repeat(Math.round(t.rating)) + `(${t.rating})`;
+  const checksHtml = t.verify.checks.map((c,i) => {
+    const ok = t.verify.real ? (i<4) : (i>3);
+    return `<div class="vcheck ${t.verify.real ? 'pass' : (i===0||i===1) ? 'fail' : (i===2) ? 'fail' : 'warn'}">
+      <span class="vi">${t.verify.real ? (i<4?'✅':'✅') : (i<3?'❌':'⚠️')}</span>${c}
+    </div>`;
+  }).join('');
+
+  const resHtml = t.resolution ? `
+    <div class="detail-section">
+      <div class="detail-section-title">✅ Resolution Proof</div>
+      <div class="resolution-box">
+        <div class="rt">Resolved · ${fmtAge(t.resolution.resolvedAt)}</div>
+        <div class="resolution-photo">📸 Resolution Photo</div>
+        <div style="font-size:12px;color:var(--text)">${t.resolution.note}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">By: ${t.resolution.by}</div>
+      </div>
+    </div>` : `
+    <div class="detail-section">
+      <div class="detail-section-title">Resolution</div>
+      <div style="font-size:12px;color:var(--muted);padding:10px;background:var(--bg);border-radius:8px">Not yet resolved</div>
+    </div>`;
+
+  const html = `
+    <div class="detail-scroll">
+      <div class="detail-photo" style="position:relative">
+        <img src="${t.photo}" alt="Debris photo" style="width:100%;height:200px;object-fit:cover">
+        <div class="photo-overlay">
+          <div class="photo-meta">📐 ${t.photoRes} &nbsp;|&nbsp; 📍 ${t.gps}</div>
+          <span class="verify-badge ${vClass}" style="font-size:11px">${vScore}% verified</span>
+        </div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-id">${t.id}</div>
+        <div class="detail-type">${DEBRIS_ICONS[t.type]||''} ${t.type} · ${fmtAge(t.createdAt)}</div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">Ticket Info</div>
+          <div class="detail-row"><span class="dk">Status</span><span class="dv"><span class="badge-status ${t.status==='OPEN'?'s-open':t.status==='IN_PROGRESS'?'s-prog':'s-res'}">${t.status.replace('_',' ')}</span></span></div>
+          <div class="detail-row"><span class="dk">Ward</span><span class="dv">${t.ward}</span></div>
+          <div class="detail-row"><span class="dk">GPS</span><span class="dv" style="font-family:monospace">${t.gps}</span></div>
+          <div class="detail-row"><span class="dk">Assignee</span><span class="dv">👤 ${t.assignee}</span></div>
+          <div class="detail-row"><span class="dk">SLA</span><span class="dv">${t.slaHrs}h · <strong>${sla.label}</strong></span></div>
+          <div class="detail-row"><span class="dk">Photo Res</span><span class="dv">📐 ${t.photoRes}</span></div>
+          <div class="detail-row"><span class="dk">Description</span><span class="dv" style="font-weight:400">${t.desc}</span></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">Assigned Vendor</div>
+          <div class="vendor-card">
+            <div class="vendor-name">🏢 ${t.vendor}</div>
+            <div class="vendor-phone">📞 ${t.phone}</div>
+            <div class="vendor-cat">${t.cat} · <span class="vendor-rating">${stars}</span></div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">🔍 Photo Verification (${vScore}%)</div>
+          <div class="verify-checks">${checksHtml}</div>
+          <div class="confidence-bar" style="margin-top:8px"><div class="confidence-fill" style="width:${vScore}%"></div></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">📍 Location</div>
+          <div class="map-box">📍 ${t.ward}</div>
+        </div>
+
+        ${resHtml}
+      </div>
+    </div>
+    <div class="action-row">
+      ${t.status!=='RESOLVED'?`<button class="btn btn-green btn-sm" onclick="markResolved('${t.id}')">✅ Mark Resolved</button>`:''}
+      ${t.status==='OPEN'?`<button class="btn btn-outline btn-sm" onclick="markProgress('${t.id}')">▶️ Start Work</button>`:''}
+      <button class="btn btn-outline btn-sm" onclick="copyId('${t.id}')">📋 Copy ID</button>
+    </div>`;
+
+  document.getElementById('detail-panel').innerHTML = html;
+  renderTable('ticket-tbody','ticket-table',false);
+}
+
+// ─────────────────────────────────────────────
+// ACTIONS
+// ─────────────────────────────────────────────
+function markResolved(id) {
+  const t = tickets.find(x => x.id === id);
+  if(!t) return;
+  t.status = 'RESOLVED';
+  t.resolution = {photo:'🏁',note:'Marked resolved from dashboard.',resolvedAt:Date.now(),by:'Admin'};
+  updateKPIs(); openDetail(id); showToast('Ticket marked as Resolved ✅');
+}
+
+function markProgress(id) {
+  const t = tickets.find(x => x.id === id);
+  if(!t) return;
+  t.status = 'IN_PROGRESS';
+  updateKPIs(); openDetail(id); showToast('Ticket moved to In Progress 🟡');
+}
+
+function copyId(id) {
+  navigator.clipboard.writeText(id).catch(()=>{});
+  showToast('Ticket ID copied: '+id);
+}
+
+function updateKPIs() {
+  document.getElementById('kpi-total').textContent = tickets.length;
+  document.getElementById('kpi-open').textContent = tickets.filter(t=>t.status==='OPEN').length;
+  document.getElementById('kpi-inprog').textContent = tickets.filter(t=>t.status==='IN_PROGRESS').length;
+  document.getElementById('kpi-resolved').textContent = tickets.filter(t=>t.status==='RESOLVED').length;
+  const breaches = tickets.filter(t=>t.status!=='RESOLVED'&&getSLAInfo(t).cls==='sla-breach').length;
+  document.getElementById('kpi-sla').textContent = breaches;
+  document.getElementById('open-count').textContent = tickets.filter(t=>t.status==='OPEN').length;
+  renderTable('ticket-tbody','ticket-table',false);
+}
+
+function setFilter(el, f) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = f;
+  renderTable('ticket-tbody','ticket-table',false);
+  renderTable('ticket-tbody-2','ticket-table-2',true);
+}
+
+function filterTickets(val) {
+  currentSearch = val.toLowerCase();
+  renderTable('ticket-tbody','ticket-table',false);
+  renderTable('ticket-tbody-2','ticket-table-2',true);
+}
+
+// ─────────────────────────────────────────────
+// UPLOAD & VERIFY
+// ─────────────────────────────────────────────
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if(file) processPhoto(file);
+}
+function handleDrag(e, over) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.toggle('dragover', over);
+}
+function handleDrop(e) {
+  e.preventDefault();
+  handleDrag(e, false);
+  const file = e.dataTransfer.files[0];
+  if(file && file.type.startsWith('image/')) processPhoto(file);
+}
+
+function processPhoto(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('upload-zone').style.display = 'none';
+    document.getElementById('upload-preview').style.display = 'block';
+    runVerification(file);
+    document.getElementById('submit-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPhoto() {
+  document.getElementById('upload-zone').style.display = '';
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('verify-panel').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('submit-btn').disabled = true;
+}
+
+function runVerification(file) {
+  const panel = document.getElementById('verify-panel');
+  const checksEl = document.getElementById('verify-checks');
+  const fillEl = document.getElementById('confidence-fill');
+  const pctEl = document.getElementById('confidence-pct');
+  panel.style.display = 'block';
+  checksEl.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:8px">🔄 Analysing photo…</div>';
+  fillEl.style.width = '0%';
+  pctEl.textContent = '—';
+
+  // Simulate async verification
+  const checks = [
+    {label:'GPS EXIF metadata present',pass: file.size > 50000},
+    {label:'Timestamp within last 7 days',pass: true},
+    {label:'No AI generation signature detected',pass: file.size > 100000},
+    {label:'Photo not a known duplicate',pass: true},
+    {label:'Location matches declared ward boundary',pass: file.name!=='fake.jpg'},
+  ];
+  const score = checks.filter(c=>c.pass).length * 20 - (file.size < 50000 ? 10 : 0);
+  const confidence = Math.min(97, Math.max(10, score + Math.round(Math.random()*8)));
+
+  setTimeout(() => {
+    checksEl.innerHTML = checks.map(c => `
+      <div class="vcheck ${c.pass?'pass':'fail'}">
+        <span class="vi">${c.pass?'✅':'❌'}</span>${c.label}
+      </div>`).join('');
+    fillEl.style.width = confidence + '%';
+    pctEl.textContent = confidence + '%';
+  }, 1200);
+}
+
+function submitReport() {
+  const ward = document.getElementById('f-ward').value;
+  const type = document.getElementById('f-type').value.replace(/^[^\s]+ /,'');
+  const vendor = document.getElementById('f-vendor').value;
+  const phone = vendor.match(/\+91-\d+/)?.[0] || '+91-0000000000';
+  const vendorName = vendor.replace(/\s*\(.*\)/,'');
+  const slaHrs = parseInt(document.getElementById('f-sla').value);
+  const desc = document.getElementById('f-desc').value || 'No description provided.';
+  const img = document.getElementById('preview-img').src;
+  const nextId = `BLR-2026-${String(tickets.length+1).padStart(4,'0')}`;
+  const score = parseInt(document.getElementById('confidence-pct').textContent) || 50;
+
+  tickets.unshift({
+    id:nextId, ward, type, status:'OPEN',
+    photo: img,
+    photoRes:'Auto-detected',
+    gps:'12.9352°N, 77.6245°E',
+    vendor:vendorName, phone,
+    cat: type.includes('Water')?'Waterway':type.includes('Road')?'Road':'General',
+    rating:4.0, slaHrs, createdAt:Date.now(),
+    desc,
+    verify:{real:score>75, score, checks:['GPS metadata check','Timestamp check','AI check','Duplicate check','Ward boundary check']},
+    resolution:null, assignee:'Auto-assigned'
+  });
+
+  updateKPIs();
+  clearPhoto();
+  document.getElementById('f-desc').value = '';
+  showToast(`Ticket ${nextId} created! 🎫`);
+  setTimeout(() => { showView('dashboard'); openDetail(nextId); }, 800);
+}
+
+// ─────────────────────────────────────────────
+// VENDORS VIEW
+// ─────────────────────────────────────────────
+const VENDORS = [
+  {name:'Raju Contractors',phone:'+91-9845012301',ward:'Koramangala #68',cat:'Construction',rating:4.2,tickets:3},
+  {name:'Green Clean Services',phone:'+91-9980123401',ward:'Koramangala #68',cat:'Garbage',rating:4.0,tickets:2},
+  {name:'BlueFlow Waterways',phone:'+91-9741234501',ward:'Koramangala #68',cat:'Waterway',rating:3.8,tickets:1},
+  {name:'SwachhIndiranagar',phone:'+91-9980123402',ward:'Indiranagar #83',cat:'Garbage',rating:4.1,tickets:4},
+  {name:'TechPark Cleaners',phone:'+91-9741234504',ward:'Whitefield #149',cat:'Garbage',rating:4.2,tickets:2},
+  {name:'Bellandur Lake Svcs',phone:'+91-9980123420',ward:'Bellandur #151',cat:'Waterway',rating:4.6,tickets:3},
+  {name:'BTM Rubble & Waste',phone:'+91-9741234509',ward:'BTM Layout #67',cat:'Construction',rating:4.0,tickets:2},
+  {name:'HSR Cleaners',phone:'+91-9845012321',ward:'HSR Layout #72',cat:'General',rating:4.3,tickets:1},
+  {name:'NorthBLR Clearance',phone:'+91-9845012305',ward:'Hebbal #5',cat:'Road',rating:4.0,tickets:2},
+];
+function renderVendors() {
+  document.getElementById('vendor-grid').innerHTML = VENDORS.map(v => `
+    <div class="card" style="padding:20px">
+      <div style="font-size:28px;margin-bottom:8px">🏢</div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px">${v.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:2px">📍 ${v.ward}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">🏷️ ${v.cat}</div>
+      <a href="tel:${v.phone}" style="display:block;font-size:13px;color:var(--green);font-weight:600;margin-bottom:8px;text-decoration:none">📞 ${v.phone}</a>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
+        <span>⭐ ${v.rating}</span>
+        <span>${v.tickets} tickets</span>
+      </div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+updateKPIs();
+</script>
+</body>
+</html>
