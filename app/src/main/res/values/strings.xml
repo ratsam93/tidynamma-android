@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CleanBLR</string>
+    <string name="home_title">CleanBLR</string>
+    <string name="report_debris">Report Debris</string>
+    <string name="my_tickets">My Tickets</string>
+    <string name="ward_map">Ward Map</string>
+    <string name="capture_photo">Capture Photo</string>
+    <string name="detecting_location">Detecting location…</string>
+    <string name="new_ticket">New Ticket</string>
+    <string name="review_ticket">Review Ticket</string>
+    <string name="ticket_submitted">Ticket Submitted!</string>
+    <string name="submit">Submit</string>
+    <string name="edit">Edit</string>
+    <string name="back">Back</string>
+    <string name="go_home">Go Home</string>
+    <string name="assigned_vendor">Assigned Vendor</string>
+    <string name="debris_type">Debris Type</string>
+    <string name="description">Description (optional)</string>
+    <string name="construction_waste">Construction Waste</string>
+    <string name="garbage_dump">Garbage Dump</string>
+    <string name="road_blockage">Road Blockage</string>
+    <string name="waterway">Waterway Debris</string>
+    <string name="other">Other</string>
+    <string name="status_open">Open</string>
+    <string name="status_in_progress">In Progress</string>
+    <string name="status_resolved">Resolved</string>
+    <string name="permission_required">Camera and Location permissions are required.</string>
+    <string name="grant_permissions">Grant Permissions</string>
+    <string name="expected_response">Expected response: 24 hrs</string>
+</resources>

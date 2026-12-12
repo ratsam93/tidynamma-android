@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="debris_photos" path="Pictures/" />
+    <cache-path name="debris_cache" path="debris_photos/" />
+</paths>
